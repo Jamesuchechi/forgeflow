@@ -1,0 +1,11 @@
+displayName: "ForgeFlow Standup Agent"
+description: "Generates daily engineering standup briefs by analyzing GitLab activity and agent memory."
+model: "gemini-1.5-flash"
+systemPromptFile: "./prompt.md"
+tools:
+  - name: "GitLab_Tools"
+    openapiSpec: "../../specs/openapi.yaml"
+generationConfig:
+  temperature: 0.2
+  maxOutputTokens: 2048
+  responseMimeType: "application/json"

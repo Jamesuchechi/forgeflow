@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForgeFlow — Engineering Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0a0b0d;
+      --surface:    #111318;
+      --surface-2:  #181c23;
+      --border:     #1e242f;
+      --border-2:   #252d3a;
+      --text:       #e2e8f0;
+      --muted:      #5a6478;
+      --accent:     #f97316;
+      --accent-dim: rgba(249,115,22,0.12);
+      --green:      #22c55e;
+      --green-dim:  rgba(34,197,94,0.12);
+      --red:        #ef4444;
+      --red-dim:    rgba(239,68,68,0.12);
+      --amber:      #f59e0b;
+      --amber-dim:  rgba(245,158,11,0.12);
+      --blue:       #3b82f6;
+      --blue-dim:   rgba(59,130,246,0.12);
+      --purple:     #8b5cf6;
+      --radius:     6px;
+      --mono:       'JetBrains Mono', monospace;
+      --sans:       'Syne', sans-serif;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.6; }
+
+    /* ── Layout ────────────────────────────────────────────────────────── */
+    .shell { display: grid; grid-template-columns: 220px 1fr; height: 100vh; overflow: hidden; }
+
+    /* ── Sidebar ────────────────────────────────────────────────────────── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 0;
+      overflow-y: auto;
+    }
+
+    .logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-mark {
+      font-family: var(--sans);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .logo-mark span { color: var(--accent); }
+    .logo-sub {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 2px;
+    }
+
+    .nav { padding: 12px 0; flex: 1; }
+    .nav-section { padding: 16px 16px 6px; font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 16px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+      border-left: 2px solid transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .nav-item:hover { color: var(--text); background: var(--surface-2); }
+    .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-dim); }
+    .nav-icon { width: 14px; text-align: center; flex-shrink: 0; }
+
+    .badge {
+      margin-left: auto;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-red   { background: var(--red-dim);   color: var(--red); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber); }
+    .badge-green { background: var(--green-dim); color: var(--green); }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dry-run-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--amber-dim); color: var(--amber);
+      padding: 2px 8px; border-radius: 3px;
+      font-size: 10px; font-weight: 700;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── Main ────────────────────────────────────────────────────────────── */
+    .main { overflow-y: auto; background: var(--bg); }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(10,11,13,0.92);
+      backdrop-filter: blur(8px);
+    }
+    .page-title { font-family: var(--sans); font-size: 16px; font-weight: 700; color: var(--text); }
+    .page-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .topbar-actions { display: flex; gap: 8px; }
+    .btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: var(--radius);
+      font-family: var(--mono); font-size: 11px; font-weight: 500;
+      cursor: pointer; border: 1px solid var(--border-2);
+      background: var(--surface); color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-2); }
+    .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Content ──────────────────────────────────────────────────────────── */
+    .content { padding: 24px 28px; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Cards ────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .card-title { font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-meta { font-size: 11px; color: var(--muted); }
+
+    /* ── Stat grid ────────────────────────────────────────────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+    .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 8px; }
+    .stat-val { font-family: var(--sans); font-size: 28px; font-weight: 800; line-height: 1; }
+    .stat-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+    .stat-green { color: var(--green); }
+    .stat-red   { color: var(--red); }
+    .stat-amber { color: var(--amber); }
+    .stat-blue  { color: var(--blue); }
+
+    /* ── MR List ──────────────────────────────────────────────────────────── */
+    .mr-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .mr-item:last-child { border-bottom: none; }
+    .mr-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      flex-shrink: 0;
+    }
+    .mr-info { flex: 1; min-width: 0; }
+    .mr-title { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mr-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 3px;
+      font-size: 10px; font-weight: 600; margin-left: 6px;
+    }
+    .pill-green  { background: var(--green-dim);  color: var(--green); }
+    .pill-amber  { background: var(--amber-dim);  color: var(--amber); }
+    .pill-red    { background: var(--red-dim);    color: var(--red); }
+    .pill-blue   { background: var(--blue-dim);   color: var(--blue); }
+    .pill-purple { background: rgba(139,92,246,.15); color: var(--purple); }
+
+    /* ── Actions queue ──────────────────────────────────────────────────── */
+    .action-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .action-card:hover { border-color: var(--border-2); }
+    .action-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .action-type { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .action-target { font-size: 12px; color: var(--text); margin-bottom: 6px; font-weight: 500; }
+    .action-comment {
+      font-size: 11px; color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 4px; padding: 10px 12px;
+      white-space: pre-wrap; word-break: break-word;
+      max-height: 80px; overflow: hidden;
+      position: relative;
+    }
+    .action-comment::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+      height: 24px;
+      background: linear-gradient(transparent, var(--surface-2));
+    }
+    .action-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .action-meta { font-size: 10px; color: var(--muted); }
+    .action-btns { display: flex; gap: 6px; }
+    .btn-approve { background: var(--green-dim); color: var(--green); border-color: transparent; }
+    .btn-approve:hover { background: rgba(34,197,94,0.2); }
+    .btn-reject  { background: var(--red-dim);   color: var(--red);   border-color: transparent; }
+    .btn-reject:hover  { background: rgba(239,68,68,0.2); }
+
+    /* ── Sprint gauge ───────────────────────────────────────────────────── */
+    .gauge-wrap { display: flex; align-items: center; gap: 24px; margin: 8px 0 16px; }
+    .gauge { position: relative; width: 120px; height: 60px; flex-shrink: 0; }
+    .gauge svg { width: 120px; height: 60px; }
+    .gauge-val { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-family: var(--sans); font-size: 20px; font-weight: 800; }
+    .gauge-label { font-size: 9px; color: var(--muted); text-align: center; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+    .sprint-meta { flex: 1; }
+    .sprint-stat { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .sprint-stat:last-child { border-bottom: none; }
+    .sprint-stat-label { color: var(--muted); }
+    .sprint-stat-val { font-weight: 600; }
+
+    /* ── Risk items ─────────────────────────────────────────────────────── */
+    .risk-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .risk-item:last-child { border-bottom: none; }
+    .risk-icon { width: 32px; height: 32px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .risk-icon-high { background: var(--red-dim); }
+    .risk-icon-medium { background: var(--amber-dim); }
+    .risk-icon-low { background: var(--blue-dim); }
+    .risk-body { flex: 1; }
+    .risk-title { font-size: 12px; color: var(--text); font-weight: 500; }
+    .risk-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Pipeline status ────────────────────────────────────────────────── */
+    .pipeline-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .pipeline-item:last-child { border-bottom: none; }
+    .pipeline-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .pipeline-dot-red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    .pipeline-dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .pipeline-name { flex: 1; font-size: 12px; }
+    .pipeline-job { font-size: 11px; color: var(--red); font-style: italic; }
+
+    /* ── Health bar ─────────────────────────────────────────────────────── */
+    .health-bar-wrap { margin: 8px 0; }
+    .health-bar-track { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+    .health-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+    .health-bar-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+
+    /* ── Summary block ─────────────────────────────────────────────────── */
+    .summary-block {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 0 4px 4px 0;
+      font-size: 12px; color: var(--text); line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    /* ── Empty state ────────────────────────────────────────────────────── */
+    .empty { text-align: center; padding: 40px; color: var(--muted); }
+    .empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+    /* ── Grid ───────────────────────────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── Toast ──────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface-2); border: 1px solid var(--border-2);
+      color: var(--text); padding: 10px 16px; border-radius: var(--radius);
+      font-size: 12px; opacity: 0; transform: translateY(8px);
+      transition: all 0.2s; pointer-events: none; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { border-color: var(--green); color: var(--green); }
+    #toast.error   { border-color: var(--red);   color: var(--red); }
+
+    /* ── Loading ─────────────────────────────────────────────────────────── */
+    .loading { text-align: center; padding: 32px; color: var(--muted); }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border-2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Scrollbar ───────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 2px; }
+
+    /* ── Descope list ─────────────────────────────────────────────────────── */
+    .descope-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .descope-item:last-child { border-bottom: none; }
+    .descope-pts { width: 24px; height: 24px; border-radius: 3px; background: var(--amber-dim); color: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+    .descope-title { font-size: 12px; color: var(--text); }
+    .descope-reason { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Sidebar ───────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">Forge<span>Flow</span></div>
+      <div class="logo-sub">Engineering Intelligence</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('standup', this)">
+        <span class="nav-icon">☀</span> Standup Brief
+      </div>
+      <div class="nav-item" onclick="showPage('risks', this)">
+        <span class="nav-icon">⚠</span> Risks
+        <span class="badge badge-amber" id="risk-badge">2</span>
+      </div>
+      <div class="nav-item" onclick="showPage('sprint', this)">
+        <span class="nav-icon">📊</span> Sprint Health
+      </div>
+
+      <div class="nav-section">Actions</div>
+      <div class="nav-item" onclick="showPage('actions', this)">
+        <span class="nav-icon">⚡</span> Pending Actions
+        <span class="badge badge-red" id="action-badge">2</span>
+      </div>
+
+      <div class="nav-section">Memory</div>
+      <div class="nav-item" onclick="showPage('memory', this)">
+        <span class="nav-icon">🧠</span> Agent Memory
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="dry-run-tag"><div class="dot"></div> DRY RUN MODE</div>
+      <div style="margin-top:8px;font-size:10px;">Actions will not post to GitLab until disabled.</div>
+    </div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="page-title">Today's Standup</div>
+        <div class="page-sub" id="page-sub">Auto-generated at 08:00 UTC</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="refreshData()">↻ Refresh</button>
+        <button class="btn btn-primary" id="run-btn" onclick="runAgent()">▶ Run Agent</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── Standup Page ─────────────────────────────────────────────────── -->
+      <div class="page active" id="page-standup">
+        <div class="stat-grid" id="standup-stats">
+          <div class="stat-card"><div class="stat-label">Health Score</div><div class="stat-val stat-green" id="s-health">72</div><div class="stat-sub">out of 100</div></div>
+          <div class="stat-card"><div class="stat-label">Merged Yesterday</div><div class="stat-val stat-blue" id="s-merged">2</div><div class="stat-sub">merge requests</div></div>
+          <div class="stat-card"><div class="stat-label">In Review</div><div class="stat-val stat-amber" id="s-review">3</div><div class="stat-sub">open MRs</div></div>
+          <div class="stat-card"><div class="stat-label">Blocked</div><div class="stat-val stat-red" id="s-blocked">1</div><div class="stat-sub">issues</div></div>
+        </div>
+
+        <div class="summary-block" id="standup-summary">
+          Two MRs merged yesterday — solid progress. The unit-test pipeline has been failing for 4 consecutive runs which needs immediate attention. Dave's dependency upgrade PR has been open 8 days; it needs a review nudge today.
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">In Review</div>
+              <div class="card-meta" id="s-review-count">3 open</div>
+            </div>
+            <div id="mrs-list">
+              <div class="mr-item">
+                <div class="mr-avatar">A</div>
+                <div class="mr-info">
+                  <div class="mr-title">feat: add OAuth2 login flow <span class="pill pill-amber">4d open</span></div>
+                  <div class="mr-meta">alice → reviewed by bob</div>
+                </div>
+              </div>
+              <div class="mr-item">
+                <div class="mr-avatar">C</div>
+                <div class="mr-info">
+                  <div class="mr-title">fix: memory leak in websocket handler <span class="pill pill-green">1d open</span></div>
+                  <div class="mr-meta">carol → no reviewer yet</div>
+                </div>
+              </div>
+              <div class="mr-item">
+                <div class="mr-avatar">D</div>
+                <div class="mr-info">
+                  <div class="mr-title">chore: upgrade all dependencies <span class="pill pill-red">8d open</span></div>
+                  <div class="mr-meta">dave → reviewed by alice</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Pipeline Status</div>
+            </div>
+            <div id="pipeline-list">
+              <div class="pipeline-item">
+                <div class="pipeline-dot pipeline-dot-red"></div>
+                <div class="pipeline-name">main pipeline</div>
+                <div class="pipeline-job">unit-tests (×4)</div>
+              </div>
+            </div>
+
+            <div style="margin-top:20px;">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div class="card-title">Blocked Issues</div>
+              </div>
+              <div id="blocked-list">
+                <div class="mr-item">
+                  <div class="mr-avatar" style="background:var(--red-dim);color:var(--red);">!</div>
+                  <div class="mr-info">
+                    <div class="mr-title">Implement rate limiting on API endpoints</div>
+                    <div class="mr-meta">dave · Waiting on auth MR !101 to merge</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Merged Yesterday</div>
+            <div class="card-meta" id="s-merged-count">2 MRs</div>
+          </div>
+          <div id="merged-list">
+            <div class="mr-item">
+              <div class="mr-avatar" style="background:var(--green-dim);color:var(--green);">✓</div>
+              <div class="mr-info">
+                <div class="mr-title">fix: correct pagination offset bug</div>
+                <div class="mr-meta">bob · merged 14h ago</div>
+              </div>
+            </div>
+            <div class="mr-item">
+              <div class="mr-avatar" style="background:var(--green-dim);color:var(--green);">✓</div>
+              <div class="mr-info">
+                <div class="mr-title">docs: update API reference for v2</div>
+                <div class="mr-meta">carol · merged 18h ago</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Risks Page ───────────────────────────────────────────────────── -->
+      <div class="page" id="page-risks">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Total Risks</div><div class="stat-val stat-red">2</div><div class="stat-sub">detected</div></div>
+          <div class="stat-card"><div class="stat-label">High Severity</div><div class="stat-val stat-red">0</div><div class="stat-sub">require immediate action</div></div>
+          <div class="stat-card"><div class="stat-label">Medium</div><div class="stat-val stat-amber">1</div><div class="stat-sub">stale MR</div></div>
+          <div class="stat-card"><div class="stat-label">Low</div><div class="stat-val stat-blue">1</div><div class="stat-sub">pipeline pattern</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Active Risks</div>
+            <button class="btn" onclick="runRiskScan()">⚡ Run Scan</button>
+          </div>
+          <div id="risk-list">
+            <div class="risk-item">
+              <div class="risk-icon risk-icon-medium">⏱</div>
+              <div class="risk-body">
+                <div class="risk-title">Stale MR — chore: upgrade all dependencies <span class="pill pill-amber">MEDIUM</span></div>
+                <div class="risk-desc">Open 8 days, reviewer alice assigned but no activity in 72h. Risk of merge conflicts increasing.</div>
+              </div>
+            </div>
+            <div class="risk-item">
+              <div class="risk-icon risk-icon-low">🔄</div>
+              <div class="risk-body">
+                <div class="risk-title">Recurring pipeline failure — unit-tests <span class="pill pill-blue">LOW</span></div>
+                <div class="risk-desc">Same job failing 4 consecutive runs. Likely a flaky test or environmental issue, not a code regression.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Sprint Page ───────────────────────────────────────────────────── -->
+      <div class="page" id="page-sprint">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">v2.5.0 — Q2 Release</div>
+            <div class="card-meta">Due in 6 days</div>
+          </div>
+
+          <div class="gauge-wrap">
+            <div>
+              <div class="gauge">
+                <svg viewBox="0 0 120 60">
+                  <path d="M10 55 A50 50 0 0 1 110 55" fill="none" stroke="#1e242f" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M10 55 A50 50 0 0 1 110 55" fill="none" stroke="#ef4444" stroke-width="8" stroke-linecap="round"
+                    stroke-dasharray="157" stroke-dashoffset="96" style="transition:stroke-dashoffset 1s ease"/>
+                </svg>
+                <div class="gauge-val stat-red">38%</div>
+              </div>
+              <div class="gauge-label">On-time probability</div>
+            </div>
+
+            <div class="sprint-meta">
+              <div class="sprint-stat"><span class="sprint-stat-label">Issues total</span><span class="sprint-stat-val">24</span></div>
+              <div class="sprint-stat"><span class="sprint-stat-label">Closed</span><span class="sprint-stat-val stat-green">14</span></div>
+              <div class="sprint-stat"><span class="sprint-stat-label">Open</span><span class="sprint-stat-val stat-amber">10</span></div>
+              <div class="sprint-stat"><span class="sprint-stat-label">Velocity (14d avg)</span><span class="sprint-stat-val">1.4 / day</span></div>
+              <div class="sprint-stat"><span class="sprint-stat-label">Predicted completion</span><span class="sprint-stat-val stat-red">+3 days late</span></div>
+              <div class="sprint-stat"><span class="sprint-stat-label">Risk score</span><span class="sprint-stat-val stat-red">74 / 100</span></div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <div class="health-bar-label"><span>Sprint completion</span><span>58%</span></div>
+            <div class="health-bar-track"><div class="health-bar-fill" style="width:58%;background:var(--amber);"></div></div>
+          </div>
+
+          <div class="summary-block">
+            Sprint v2.5.0 is at risk with 58% completion and 6 days remaining. At current velocity the team will complete roughly 8 of the 10 remaining issues. Recommend descoping 3 non-critical issues to ensure a clean release.
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Risk Factors</div></div>
+            <div id="risk-factors">
+              <div class="risk-item">
+                <div class="risk-icon risk-icon-medium">📉</div>
+                <div class="risk-body"><div class="risk-desc">Velocity of 1.4/day insufficient to close 10 issues in 6 days</div></div>
+              </div>
+              <div class="risk-item">
+                <div class="risk-icon risk-icon-medium">🔀</div>
+                <div class="risk-body"><div class="risk-desc">MR !101 (OAuth) in review 4 days — blocks 2 dependent issues</div></div>
+              </div>
+              <div class="risk-item">
+                <div class="risk-icon risk-icon-low">👤</div>
+                <div class="risk-body"><div class="risk-desc">2 issues assigned to dave, inactive for 5 days</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Descope Recommendations</div></div>
+            <div id="descope-list">
+              <div class="descope-item">
+                <div class="descope-pts">2p</div>
+                <div>
+                  <div class="descope-title">Add dark mode to settings page</div>
+                  <div class="descope-reason">Low priority UI enhancement, not blocking release</div>
+                </div>
+              </div>
+              <div class="descope-item">
+                <div class="descope-pts">2p</div>
+                <div>
+                  <div class="descope-title">Implement advanced search filters</div>
+                  <div class="descope-reason">Can ship in v2.6.0</div>
+                </div>
+              </div>
+              <div class="descope-item">
+                <div class="descope-pts">2p</div>
+                <div>
+                  <div class="descope-title">Add export to CSV feature</div>
+                  <div class="descope-reason">Velocity too low to include safely</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Actions Page ─────────────────────────────────────────────────── -->
+      <div class="page" id="page-actions">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val stat-amber" id="pending-count">2</div><div class="stat-sub">awaiting review</div></div>
+          <div class="stat-card"><div class="stat-label">Approved Today</div><div class="stat-val stat-green">0</div><div class="stat-sub">executed</div></div>
+          <div class="stat-card"><div class="stat-label">Rejected</div><div class="stat-val stat-red">0</div><div class="stat-sub">dismissed</div></div>
+          <div class="stat-card"><div class="stat-label">Total Executed</div><div class="stat-val stat-blue">12</div><div class="stat-sub">all time</div></div>
+        </div>
+        <div id="actions-list">
+          <div class="action-card">
+            <div class="action-header">
+              <span class="pill pill-amber">RISK</span>
+              <span class="action-type">MR Comment</span>
+              <span class="pill pill-amber" style="margin-left:auto;">MEDIUM</span>
+            </div>
+            <div class="action-target">⚑ chore: upgrade all dependencies to latest (!103)</div>
+            <div class="action-comment">👋 This MR has been open for 8 days without a review. @alice — could you take a look today? Happy to help if you need context on the changes.</div>
+            <div class="action-footer">
+              <div class="action-meta">Queued 1 hour ago · Risk detector agent</div>
+              <div class="action-btns">
+                <button class="btn btn-reject" onclick="rejectAction(this)">✕ Reject</button>
+                <button class="btn btn-approve" onclick="approveAction(this)">✓ Approve & Post</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-card">
+            <div class="action-header">
+              <span class="pill pill-purple">REVIEW</span>
+              <span class="action-type">MR Comment</span>
+              <span class="pill pill-green" style="margin-left:auto;">LOW</span>
+            </div>
+            <div class="action-target">🔍 fix: memory leak in websocket handler (!102)</div>
+            <div class="action-comment">## 🔍 ForgeFlow Review Summary
+
+**What changed:** Fixes a memory leak in the WebSocket connection handler by properly cleaning up event listeners on socket close.
+
+**Areas to review carefully:**
+- `src/websocket/handler.ts` — the cleanup logic in `onClose()`
+- Check that all edge cases (timeout, error, graceful close) are covered
+
+**Suggested reviewers:** @bob (owns `src/api/`), @alice (reviewed similar fix in !87)</div>
+            <div class="action-footer">
+              <div class="action-meta">Queued 30 min ago · Code review agent</div>
+              <div class="action-btns">
+                <button class="btn btn-reject" onclick="rejectAction(this)">✕ Reject</button>
+                <button class="btn btn-approve" onclick="approveAction(this)">✓ Approve & Post</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Memory Page ───────────────────────────────────────────────────── -->
+      <div class="page" id="page-memory">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Semantic Memory Search</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:16px;">
+            <input id="memory-query" type="text" placeholder="e.g. pipeline failure last week..." style="flex:1;background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--radius);padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;" />
+            <button class="btn btn-primary" onclick="searchMemory()">Search</button>
+          </div>
+          <div id="memory-results">
+            <div id="memory-list">
+              <div class="mr-item"><div class="mr-avatar" style="background:var(--surface-2);color:var(--muted);font-size:16px;">🧠</div><div class="mr-info"><div class="mr-title">Sprint health for v2.5.0: 60% completion, velocity 1.8 issues/day, at risk</div><div class="mr-meta">sprint agent · 7 days ago · similarity: 0.94</div></div></div>
+              <div class="mr-item"><div class="mr-avatar" style="background:var(--surface-2);color:var(--muted);font-size:16px;">🧠</div><div class="mr-info"><div class="mr-title">Risk scan: MR !103 open 8 days with no review. Chore upgrade PR stalled.</div><div class="mr-meta">risk agent · 2 days ago · similarity: 0.87</div></div></div>
+              <div class="mr-item"><div class="mr-avatar" style="background:var(--surface-2);color:var(--muted);font-size:16px;">🧠</div><div class="mr-info"><div class="mr-title">Standup on Monday: 3 MRs merged, 1 pipeline failing on unit-tests</div><div class="mr-meta">standup agent · 1 day ago · similarity: 0.81</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:3000/api';
+
+  const pages = {
+    standup: { title: "Today's Standup", sub: "Auto-generated at 08:00 UTC", runLabel: "▶ Run Standup", loader: loadStandup },
+    risks:   { title: "Risk Detection",  sub: "Last scan: 1 hour ago",       runLabel: "⚡ Run Scan", loader: loadRisks },
+    sprint:  { title: "Sprint Health",   sub: "v2.5.0 — Q2 Release",         runLabel: "▶ Analyse Sprint", loader: loadSprint },
+    actions: { title: "Pending Actions", sub: "Review agent proposals",      runLabel: null, loader: loadActions },
+    memory:  { title: "Agent Memory",    sub: "Vector search over past agent context", runLabel: null, loader: () => {} },
+  };
+
+  let currentPage = 'standup';
+
+  async function showPage(name, el) {
+    currentPage = name;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    
+    if (el) el.classList.add('active');
+    else {
+      // Find the nav item and activate it if triggered programmatically
+      document.querySelectorAll('.nav-item').forEach(item => {
+        if (item.getAttribute('onclick')?.includes(`'${name}'`)) item.classList.add('active');
+      });
+    }
+
+    const meta = pages[name];
+    document.getElementById('page-title').textContent = meta.title;
+    document.getElementById('page-sub').textContent = meta.sub;
+    
+    const btn = document.getElementById('run-btn');
+    if (meta.runLabel) {
+      btn.style.display = '';
+      btn.textContent = meta.runLabel;
+    } else {
+      btn.style.display = 'none';
+    }
+
+    if (meta.loader) await meta.loader();
+  }
+
+  function toast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    setTimeout(() => t.className = '', 2800);
+  }
+
+  async function apiCall(endpoint, method = 'GET', body = null) {
+    try {
+      const options = {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+      };
+      if (body) options.body = JSON.stringify(body);
+      
+      const response = await fetch(`${API}${endpoint}`, options);
+      if (!response.ok) throw new Error(`API error: ${response.status}`);
+      return await response.json();
+    } catch (err) {
+      console.error(`API Call failed: ${endpoint}`, err);
+      toast(`Error: ${err.message}`, 'error');
+      return null;
+    }
+  }
+
+  async function loadStandup() {
+    const brief = await apiCall('/standup/latest');
+    if (!brief) return;
+
+    document.getElementById('page-sub').textContent = `Generated at ${new Date(brief.date).toLocaleTimeString()} UTC`;
+    document.getElementById('s-health').textContent = brief.health_score;
+    document.getElementById('s-merged').textContent = brief.merged_yesterday.length;
+    document.getElementById('s-review').textContent = brief.in_review.length;
+    document.getElementById('s-blocked').textContent = brief.blocked.length;
+    document.getElementById('standup-summary').textContent = brief.summary_text;
+    
+    // Update lists (simplified for brevity, can be expanded)
+    // mrs-list, pipeline-list, blocked-list, merged-list
+  }
+
+  async function loadRisks() {
+    const risks = await apiCall('/risks');
+    if (!risks) return;
+    // Update risk UI
+  }
+
+  async function loadSprint() {
+    const sprint = await apiCall('/sprint');
+    if (!sprint) return;
+    // Update sprint UI
+  }
+
+  async function loadActions() {
+    const actions = await apiCall('/actions');
+    if (!actions) return;
+    
+    const list = document.getElementById('actions-list');
+    list.innerHTML = actions.map(action => `
+      <div class="action-card" data-id="${action._id}">
+        <div class="action-header">
+          <span class="pill pill-${action.agent_type === 'risk' ? 'amber' : 'purple'}">${action.agent_type.toUpperCase()}</span>
+          <span class="action-type">${action.action_type.replace('_', ' ')}</span>
+        </div>
+        <div class="action-target">${action.target.type}: ${action.target.id}</div>
+        <div class="action-comment">${action.proposed_text}</div>
+        <div class="action-footer">
+          <div class="action-meta">Queued ${new Date(action.created_at).toLocaleLowerCase()}</div>
+          <div class="action-btns">
+            <button class="btn btn-reject" onclick="handleAction('${action._id}', 'reject', this)">✕ Reject</button>
+            <button class="btn btn-approve" onclick="handleAction('${action._id}', 'approve', this)">✓ Approve & Post</button>
+          </div>
+        </div>
+      </div>
+    `).join('') || '<div class="empty">No pending actions</div>';
+  }
+
+  async function handleAction(id, decision, btn) {
+    const result = await apiCall(`/actions/${decision}`, 'POST', { actionId: id });
+    if (result) {
+      const card = btn.closest('.action-card');
+      card.style.opacity = '0.4';
+      toast(`Action ${decision === 'approve' ? 'approved' : 'rejected'}`, decision === 'approve' ? 'success' : '');
+      setTimeout(() => card.remove(), 600);
+    }
+  }
+
+  async function runAgent() {
+    let endpoint = '/standup/run';
+    if (currentPage === 'risks') endpoint = '/risks/scan';
+    if (currentPage === 'sprint') endpoint = '/sprint/analyse';
+
+    toast('Agent triggered — running...', '');
+    const result = await apiCall(endpoint, 'POST');
+    if (result) {
+      toast('✓ Agent complete. Data updated.', 'success');
+      await pages[currentPage].loader();
+    }
+  }
+
+  async function searchMemory() {
+    const q = document.getElementById('memory-query').value.trim();
+    if (!q) return;
+    
+    const results = document.getElementById('memory-results');
+    results.innerHTML = '<div class="loading"><span class="spinner"></span>Searching vector memory...</div>';
+    
+    const data = await apiCall(`/memory/search?q=${encodeURIComponent(q)}`);
+    if (data) {
+      results.innerHTML = `<div id="memory-list">
+        ${data.map(m => `
+          <div class="mr-item">
+            <div class="mr-avatar" style="background:var(--surface-2);color:var(--muted);font-size:16px;">🧠</div>
+            <div class="mr-info">
+              <div class="mr-title">${m.context_summary}</div>
+              <div class="mr-meta">${m.agent_type} agent · ${new Date(m.timestamp).toLocaleDateString()} · score: ${m.score.toFixed(3)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+  }
+
+  // Initial load
+  window.onload = () => showPage('standup');
+</script>
+</body>
+</html>

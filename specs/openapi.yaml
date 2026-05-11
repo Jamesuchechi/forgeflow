@@ -1,0 +1,164 @@
+openapi: 3.0.0
+info:
+  title: ForgeFlow Agent Tools
+  description: "Internal tools for ForgeFlow agents to interact with GitLab, MongoDB, and other services."
+  version: 1.0.0
+servers:
+  - url: "https://your-cloud-run-url.a.run.app"
+    description: Production server (Google Cloud Run)
+  - url: "http://localhost:3000"
+    description: Local development server
+
+paths:
+  /api/tools/gitlab/list_merge_requests:
+    post:
+      summary: List Merge Requests
+      operationId: listMergeRequests
+      tags: [GitLab]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id]
+              properties:
+                project_id:
+                  type: string
+                  description: "The ID or URL-encoded path of the project."
+                state:
+                  type: string
+                  enum: [opened, closed, merged, all]
+                  default: opened
+                updated_after:
+                  type: string
+                  format: date-time
+                per_page:
+                  type: number
+                  default: 20
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /api/tools/gitlab/list_issues:
+    post:
+      summary: List Issues
+      operationId: listIssues
+      tags: [GitLab]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id]
+              properties:
+                project_id:
+                  type: string
+                state:
+                  type: string
+                  enum: [opened, closed, all]
+                labels:
+                  type: string
+                  description: "Comma-separated list of label names"
+                assignee_username:
+                  type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /api/tools/gitlab/get_pipeline:
+    post:
+      summary: Get Pipeline Details
+      operationId: getPipeline
+      tags: [GitLab]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, pipeline_id]
+              properties:
+                project_id:
+                  type: string
+                pipeline_id:
+                  type: number
+      responses:
+        '200':
+          description: Successful response
+
+  /api/tools/gitlab/create_merge_request_note:
+    post:
+      summary: Post a comment to a Merge Request
+      operationId: createMergeRequestNote
+      tags: [GitLab]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, merge_request_iid, body]
+              properties:
+                project_id:
+                  type: string
+                merge_request_iid:
+                  type: number
+                body:
+                  type: string
+                  description: "The content of the comment (Markdown supported)"
+      responses:
+        '200':
+          description: Comment posted successfully
+
+  /api/tools/gitlab/update_issue:
+    post:
+      summary: Update an Issue
+      operationId: updateIssue
+      tags: [GitLab]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, issue_iid]
+              properties:
+                project_id:
+                  type: string
+                issue_iid:
+                  type: number
+                state_event:
+                  type: string
+                  enum: [close, reopen]
+                labels:
+                  type: string
+      responses:
+        '200':
+          description: Issue updated successfully
+
+  /api/memory/search:
+    get:
+      summary: Search Agent Memory
+      operationId: searchMemory
+      tags: [Memory]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: agent_type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Search results from MongoDB Vector Search
